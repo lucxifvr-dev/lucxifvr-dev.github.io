@@ -1,0 +1,36 @@
+name = "lucxifvr-panel"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "COUNTER"
+id = "1a8b5b39283d472c8bf07caa030c6c6e"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = false
+
+[[ratelimits]]
+name = "API_LIMITER"
+namespace_id = "4201"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LOGIN_LIMITER"
+namespace_id = "4203"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "HIT_LIMITER"
+namespace_id = "4202"
+simple = { limit = 1, period = 60 }
+
+[vars]
+TIMEZONE = "America/Bogota"
+ALERT_MENTION_ID = "883477621411840050"
+PANEL_ONLY = "1"
+# ACCESS_TEAM = "tu-equipo"
+# ACCESS_AUD = "pega-aqui-el-AUD-tag"
+# ACCESS_EMAIL = "tu-correo@gmail.com"

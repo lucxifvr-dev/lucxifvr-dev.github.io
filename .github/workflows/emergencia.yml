@@ -1,0 +1,90 @@
+name: Emergencia
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "¿Qué hacer?"
+        type: choice
+        required: true
+        default: estado
+        options:
+          - estado
+          - apagar
+          - encender
+      confirmar:
+        description: 'Para apagar o encender escribe CONFIRMAR'
+        type: string
+        required: false
+        default: ""
+      quitar_pages:
+        description: "Al apagar, quitar también la web de GitHub Pages (necesita PAGES_ADMIN_TOKEN)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emergencia
+  cancel-in-progress: false
+
+env:
+  WORKER: https://lucxifvr-counter.lucxifvr.workers.dev
+
+jobs:
+  emergencia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar confirmación
+        if: inputs.accion != 'estado' && inputs.confirmar != 'CONFIRMAR'
+        env:
+          ACCION: ${{ inputs.accion }}
+        run: |
+          echo "::error::Para $ACCION tienes que escribir CONFIRMAR en el campo de confirmación."
+          exit 1
+
+      - name: Avisar al worker
+        env:
+          KEY: ${{ secrets.EMERGENCY_KEY }}
+          ACCION: ${{ inputs.accion }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::Falta el secreto EMERGENCY_KEY. Créalo con node counter-worker/set-emergency-key.mjs"; exit 1; fi
+          case "$ACCION" in apagar) A=off;; encender) A=on;; *) A=status;; esac
+          code=$(curl -sS -o resp.json -w '%{http_code}' -X POST "$WORKER/emergency" \
+            -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            --data "{\"action\":\"$A\"}")
+          echo "Respuesta ($code):"; cat resp.json; echo
+          rm -f resp.json
+          if [ "$code" != "200" ]; then echo "::error::El worker respondió $code"; exit 1; fi
+
+      - name: Quitar GitHub Pages
+        if: inputs.accion == 'apagar' && inputs.quitar_pages
+        env:
+          GH_TOKEN: ${{ secrets.PAGES_ADMIN_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::No hay PAGES_ADMIN_TOKEN: la web queda en mantenimiento, pero GitHub Pages sigue activo."; exit 0; fi
+          gh api -X DELETE "repos/${{ github.repository }}/pages" && echo "GitHub Pages desactivado."
+
+      - name: Volver a activar GitHub Pages
+        if: inputs.accion == 'encender'
+        env:
+          GH_TOKEN: ${{ secrets.PAGES_ADMIN_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "Sin PAGES_ADMIN_TOKEN: no se toca GitHub Pages."; exit 0; fi
+          if gh api "repos/${{ github.repository }}/pages" >/dev/null 2>&1; then echo "GitHub Pages ya estaba activo."; exit 0; fi
+          gh api -X POST "repos/${{ github.repository }}/pages" -f "source[branch]=${{ github.event.repository.default_branch }}" -f "source[path]=/" \
+            && echo "GitHub Pages activado de nuevo (tarda 1-2 min en verse)."
+
+      - name: Resumen
+        if: always()
+        env:
+          ACCION: ${{ inputs.accion }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          {
+            echo "### Emergencia: $ACCION"
+            echo "- Lanzado por: @$ACTOR"
+            echo "- Web: https://lucxifvr-dev.github.io"
+          } >> "$GITHUB_STEP_SUMMARY"

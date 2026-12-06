@@ -1,0 +1,58 @@
+name: Revisión
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Que no se cuelen secretos (gitleaks)
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Archivos que nunca deben subirse
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.dev\.vars$|(^|/)\.env$|\.pem$|(^|/)\.wrangler/' || true)
+          if [ -n "$bad" ]; then echo "::error::No subas estos archivos: $bad"; exit 1; fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: JavaScript sin errores de sintaxis
+        run: |
+          for f in js/*.js counter-worker/src/*.js counter-worker/*.mjs; do node --check "$f" || exit 1; done
+          node -e '
+            const fs=require("fs");let bad=0;
+            for(const f of ["index.html","404.html","counter-worker/admin/panel.html"]){
+              const s=fs.readFileSync(f,"utf8");
+              for(const m of s.matchAll(/<script(?![^>]*(\bsrc=|application\/ld\+json))[^>]*>([\s\S]*?)<\/script>/g)){
+                try{new Function(m[2]);}catch(e){bad++;console.log("::error file="+f+"::"+e.message);}
+              }
+            }
+            process.exit(bad?1:0);'
+
+      - name: Huella SRI de js/site-defaults.js al día (la usa el panel)
+        run: node counter-worker/update-sri.mjs --check
+
+      - name: HTML bien formado
+        run: npx --yes html-validate@9.7.2 --config .htmlvalidate.json index.html 404.html privacidad.html
+
+      - name: JSON-LD, sitemap y security.txt
+        run: |
+          node -e 'const s=require("fs").readFileSync("index.html","utf8");const m=s.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);JSON.parse(m[1]);'
+          python3 -c "import xml.dom.minidom;xml.dom.minidom.parse('sitemap.xml')"
+          exp=$(grep '^Expires:' .well-known/security.txt | cut -d' ' -f2)
+          if [ "$(date -u +%s)" -gt "$(date -u -d "$exp" +%s)" ]; then echo "::error::security.txt caducó ($exp): cambia la fecha de Expires"; exit 1; fi

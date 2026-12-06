@@ -1,0 +1,46 @@
+name: Enlaces rotos
+
+on:
+  schedule:
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  enlaces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Revisar enlaces
+        id: lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress --max-retries 2 --timeout 20 --accept 200,204,206,301,302,429
+            --exclude "instagram\.com" --exclude "x\.com" --exclude "twitter\.com" --exclude "mail\.google\.com"
+            --exclude "open\.spotify\.com" --exclude "localhost" --exclude "127\.0\.0\.1" --exclude "fonts\.(googleapis|gstatic)\.com"
+            --exclude "workers\.dev" --exclude-path counter-worker
+            './**/*.html' './**/*.md'
+          output: lychee.md
+          fail: false
+
+      - name: Avisar a Discord
+        if: steps.lychee.outputs.exit_code != '0'
+        env:
+          HOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Sin DISCORD_WEBHOOK_URL: no se avisa."; exit 0; fi
+          ROTOS=$(grep -E '^\* \[(ERROR|[0-9]{3})\]' lychee.md | head -15 | sed 's/^\* //' | cut -c1-180)
+          jq -n --arg rotos "$ROTOS" --arg run "$RUN" '{username:"Panel .lucxifvr_",embeds:[{title:"Hay enlaces rotos en la web",color:16101441,description:("```\n"+$rotos+"\n```"),fields:[{name:"Informe completo",value:$run}]}]}' \
+            | curl -sS -X POST -H 'Content-Type: application/json' --data @- "$HOOK"
+
+      - name: Resultado
+        run: |
+          cat lychee.md >> "$GITHUB_STEP_SUMMARY"
+          test "${{ steps.lychee.outputs.exit_code }}" = "0"
