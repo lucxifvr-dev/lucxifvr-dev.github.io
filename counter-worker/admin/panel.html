@@ -1231,7 +1231,7 @@ const PDICT={
 'Demasiados intentos. Espera un minuto.':'Too many attempts. Wait a minute.','Contraseña o código incorrectos.':'Wrong password or code.','No autorizado':'Unauthorized','Origen no permitido.':'Origin not allowed.',
 'No se pudo entrar.':'Could not sign in.','Archivo demasiado grande.':'File too large.','Archivo demasiado grande o vacío.':'File too large or empty.','El archivo no es una imagen válida.':'The file is not a valid image.',
 'Tipo de archivo no permitido.':'File type not allowed.','Esa versión ya no existe.':'That version no longer exists.','Esa sesión ya no existe.':'That session no longer exists.','Sesión no válida.':'Invalid session.',
-'Buenos días':'Good morning','Buenos días,':'Good morning,','Buenas tardes,':'Good afternoon,','Buenas noches,':'Good evening,','necesitan tu atención':'need your attention','necesita tu atención':'needs your attention','Son las':'It is','· el panel se actualiza solo cada 30 s':'· the panel refreshes every 30 s','Push a':'Pushed to','Creó el repo':'Created repo','Creó':'Created','Dio estrella a':'Starred','Actualizó':'Updated','en':'in','Rojo':'Red','Menta':'Mint','Lavanda':'Lavender','Hueso':'Bone','Ámbar':'Amber','Océano':'Ocean','Inicios de sesión en el panel':'Panel sign-ins','Ataques e intentos fallidos':'Attacks and failed attempts','Bloqueos y botón de emergencia':'Locks and emergency switch','Cambios en el contenido de la web':'Site content changes','Web caída o recuperada':'Site down or back up','Resumen diario (21:00)':'Daily summary (21:00)','Todavía no hay webhook. En la carpeta':'No webhook yet. In the','ejecuta':'folder run','y pega la URL del webhook de tu canal de Discord.':'and paste your Discord channel webhook URL.','Ver tabla':'Show table','país':'country','página':'page','dispositivo':'device','navegador':'browser','origen':'source','escritorio':'desktop','móvil':'mobile','tablet':'tablet','directo':'direct','buscadores':'search engines','otros':'others','otro':'other','desconocido':'unknown','Estimado con las visitas de hoy (≈4 escrituras por visita). Para ver los datos reales crea un token en Cloudflare con permiso':'Estimated from today’s visits (≈4 writes per visit). To see real data, create a Cloudflare token with the permission','y súbelo con':'and upload it with','(y':'(and','El historial por día aparece cuando publiques la versión nueva del contador: en la carpeta':'The daily history appears once you publish the new counter version: in the','. Empieza a contar desde ese día.':'. It starts counting from that day.','Español':'Español','English':'English','Buenas tardes':'Good afternoon','Buenas noches':'Good evening','todo en orden':'all good','foto':'photo','animado':'animated','servicio con problemas':'service with problems',
+'Buenos días':'Good morning','Buenos días,':'Good morning,','Buenas tardes,':'Good afternoon,','Buenas noches,':'Good evening,','necesitan tu atención':'need your attention','necesita tu atención':'needs your attention','Son las':'It is','· el panel se actualiza solo cada 30 s':'· the panel refreshes every 30 s','Push a':'Pushed to','Creó el repo':'Created repo','Creó':'Created','Dio estrella a':'Starred','Actualizó':'Updated','en':'in','Rojo':'Red','Menta':'Mint','Lavanda':'Lavender','Hueso':'Bone','Ámbar':'Amber','Océano':'Ocean','Inicios de sesión en el panel':'Panel sign-ins','Ataques e intentos fallidos':'Attacks and failed attempts','Bloqueos y botón de emergencia':'Locks and emergency switch','Cambios en el contenido de la web':'Site content changes','Web caída o recuperada':'Site down or back up','Resumen diario (21:00)':'Daily summary (21:00)','Todavía no hay webhook. En la carpeta':'No webhook yet. In the','ejecuta':'folder run','y pega la URL del webhook de tu canal de Discord.':'and paste your Discord channel webhook URL.','Ver tabla':'Show table','país':'country','página':'page','dispositivo':'device','navegador':'browser','origen':'source','escritorio':'desktop','móvil':'mobile','tablet':'tablet','directo':'direct','buscadores':'search engines','otros':'others','otro':'other','desconocido':'unknown','Estimado con las visitas de hoy (≈4 escrituras por visita). Para ver los datos reales crea un token en Cloudflare con permiso':'Estimated from today’s visits (≈4 writes per visit). To see real data, create a Cloudflare token with the permission','y súbelo con':'and upload it with','(y':'(and','El historial por día aparece cuando publiques la versión nueva del contador: en la carpeta':'The daily history appears once you publish the new counter version: in the','. Empieza a contar desde ese día.':'. It starts counting from that day.','Español':'Español','English':'English','Buenas tardes':'Good afternoon','Buenas noches':'Good evening','todo en orden':'all good','foto':'photo','animado':'animated','servicio con problemas':'service with problems','● Límite':'● Rate limited',
 };
 const PRULES=[
  [/^(\d+) mes$/,'$1 mo'],[/^hace (\d+) mes$/,'$1 mo ago'],[/^último push hace (\d+) (min|h|d|mes)$/,(m,n,u)=>'last push '+n+' '+(u==='mes'?'mo':u)+' ago'],
@@ -1400,17 +1400,30 @@ async function loadLanyard(){
 }
 
 const LANG_COLORS={};
+const GH_TTL=10*60*1000;
+function ghCache(){try{return JSON.parse(localStorage.getItem('panel-gh')||'null');}catch(e){return null;}}
 async function loadGitHub(){
-    let ok=false,ms=0;
+    let ok=false,ms=0,limited=false;
     try{
-        const [u,rp,ev]=await Promise.all([
-            timed('https://api.github.com/users/'+GH_USER),
-            timed('https://api.github.com/users/'+GH_USER+'/repos?per_page=100&sort=pushed'),
-            timed('https://api.github.com/users/'+GH_USER+'/events/public?per_page=30')
-        ]);
-        ms=u.ms;ok=u.r.ok;
-        if(u.r.status===403){$('feed').innerHTML='<li class="empty">GitHub limita a 60 consultas por hora. Prueba en un rato.</li>';throw 0;}
-        const user=await u.r.json(), repos=(await rp.r.json()).filter(r=>!r.fork), events=ev.r.ok?await ev.r.json():[];
+        let c=ghCache();
+        if(!c||Date.now()-c.t>GH_TTL){
+            const [u,rp,ev]=await Promise.all([
+                timed('https://api.github.com/users/'+GH_USER),
+                timed('https://api.github.com/users/'+GH_USER+'/repos?per_page=100&sort=pushed'),
+                timed('https://api.github.com/users/'+GH_USER+'/events/public?per_page=30')
+            ]);
+            if(u.r.status===403||u.r.status===429||rp.r.status===403||rp.r.status===429){
+                limited=true;const rs=+u.r.headers.get('x-ratelimit-reset')||+rp.r.headers.get('x-ratelimit-reset')||0;
+                const at=rs?new Date(rs*1000).toLocaleTimeString(PL,{hour:'2-digit',minute:'2-digit'}):'';
+                setCheck('github','limit',0,at);
+                if(!c){$('feed').innerHTML='<li class="empty">GitHub limita a 60 consultas por hora'+(at?' · se libera a las '+at:'')+'.</li>';$('repos').innerHTML='<div class="empty">Sin datos de GitHub por ahora.</div>';return;}
+            }else if(u.r.ok&&rp.r.ok){
+                c={t:Date.now(),ms:u.ms,user:await u.r.json(),repos:await rp.r.json(),events:ev.r.ok?await ev.r.json():[]};
+                try{localStorage.setItem('panel-gh',JSON.stringify(c));}catch(e){}
+            }else{ms=u.ms;throw 0;}
+        }
+        ok=true;ms=c.ms||0;
+        const user=c.user, repos=(c.repos||[]).filter(r=>!r.fork), events=c.events||[];
         $('ghRepos').textContent=nf.format(user.public_repos);
         $('ghFollowers').textContent=nf.format(user.followers);
         $('ghStars').textContent=nf.format(repos.reduce((a,r)=>a+r.stargazers_count,0));
@@ -1425,7 +1438,7 @@ async function loadGitHub(){
             :'<div class="empty">Sin datos</div>';
         renderFeed(events,repos);
     }catch(e){if(!ok)$('repos').innerHTML='<div class="empty">No se pudo cargar GitHub.</div>';}
-    setCheck('github',ok,ms);
+    if(!limited)setCheck('github',ok,ms);
 }
 const ICONS={
     push:'<path d="M12 19V5M5 12l7-7 7 7"/>',
@@ -1464,12 +1477,15 @@ const CHECKS=[
 function renderChecks(){
     $('checks').innerHTML=CHECKS.map(c=>`<li id="ck-${c.id}"><span class="nm">${c.n}</span><span class="ms"></span><span class="badge wait">…</span></li>`).join('');
 }
-function setCheck(id,ok,ms){
+function setCheck(id,ok,ms,at){
     const li=$('ck-'+id);if(!li)return;
     const b=li.querySelector('.badge');
+    if(ok==='limit'){b.className='badge slow';b.textContent='● Límite';li.querySelector('.ms').textContent=at?'hasta '+at:'';}
+    else{
     const cls=!ok?'err':ms>1200?'slow':'ok';
     b.className='badge '+cls;b.textContent=!ok?'✕ Caído':ms>1200?'● Lento':'✓ OK';
     li.querySelector('.ms').textContent=ok?ms+' ms':'';
+    }
     const all=[...document.querySelectorAll('#checks .badge')];
     const bad=all.filter(x=>x.classList.contains('err')).length,wait=all.filter(x=>x.classList.contains('wait')).length;
     $('siteSum').textContent=wait?'comprobando…':bad?bad+' con problemas':'todo funciona';
@@ -2049,7 +2065,7 @@ function buildNotifs(){
     document.querySelectorAll('#checks li').forEach(li=>{
         const b=li.querySelector('.badge'),n=li.querySelector('.nm').textContent;
         if(b.classList.contains('err'))list.push({k:'bad',t:'<b>'+esc(n)+'</b> no responde',s:'Comprobado ahora mismo',d:Date.now(),live:true});
-        else if(b.classList.contains('slow'))list.push({k:'warn',t:'<b>'+esc(n)+'</b> va lento',s:li.querySelector('.ms').textContent,d:Date.now(),live:true});
+        else if(b.classList.contains('slow')&&!/L[íi]mit/.test(b.textContent))list.push({k:'warn',t:'<b>'+esc(n)+'</b> va lento',s:li.querySelector('.ms').textContent,d:Date.now(),live:true});
     });
     if(SEC){
         const s=SEC.summary;
