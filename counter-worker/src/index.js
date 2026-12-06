@@ -165,6 +165,7 @@ const SEC_ALERTS = {
   bloqueo_automatico:   { cat: 'emergencias', lvl: 'bad', title: 'Panel bloqueado automáticamente por ataques', ping: true },
   panel_bloqueado:      { cat: 'emergencias', lvl: 'bad', title: 'Panel bloqueado desde el propio panel', ping: true },
   logout_todas:         { cat: 'emergencias', lvl: 'warn', title: 'Se cerraron todas las sesiones' },
+  registro_borrado:     { cat: 'acceso', lvl: 'warn', title: 'Se borró el registro de seguridad del panel' },
   sesion_cerrada:       { cat: 'acceso', lvl: 'info', title: 'Se cerró una sesión desde el panel' },
   apagado_emergencia:   { cat: 'emergencias', lvl: 'bad', title: 'APAGADO DE EMERGENCIA: web en mantenimiento y panel bloqueado', ping: true },
   encendido_emergencia: { cat: 'emergencias', lvl: 'ok', title: 'Web y panel encendidos de nuevo tras la emergencia', ping: true },
@@ -703,6 +704,24 @@ async function adminApi(req, env, url) {
     return json({ ok: true, ...(await readCounts(env)) });
   }
   if (path === '/log' && method === 'GET') return json(await getJSON(env, 'log', []));
+  if (path === '/security' && method === 'DELETE') {
+    const n = (await getJSON(env, 'sec', [])).length;
+    await env.COUNTER.put('sec', '[]');
+    await secEvent(env, req, 'registro_borrado', `${n} eventos borrados`);
+    return json({ ok: true });
+  }
+  if (path === '/profile' && method === 'GET') return json(await getJSON(env, 'profile', {}));
+  if (path === '/profile' && method === 'PUT') {
+    const { body, error } = await readBody(req, LOGIN_MAX_BODY);
+    if (error) return error;
+    const prof = await getJSON(env, 'profile', {});
+    if (typeof body.name === 'string') prof.name = body.name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 32);
+    if (typeof body.avatar === 'string') prof.avatar = /^(auto|b[0-7]|u[0-9a-f]{32})$/.test(body.avatar) ? body.avatar : 'auto';
+    if (body.notifCleared === true) prof.notifCleared = Date.now();
+    await env.COUNTER.put('profile', JSON.stringify(prof));
+    if (body.notifCleared !== true) await addLog(env, 'Cambió el perfil del panel', false);
+    return json({ ok: true, ...prof });
+  }
   if (path === '/security' && method === 'GET') {
     const events = await getJSON(env, 'sec', []);
     const since = Date.now() - 864e5;
