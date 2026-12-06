@@ -1,7 +1,7 @@
 
 import PANEL_HTML from '../admin/panel.html';
 
-const SITE_DEFAULTS_SRI = 'sha384-XP7mrEYPQJMY9DK5Erdq/A7WlnuWydXM/GsEK7fdYMP8hLs+spNA5bN9/xZaKx7L';
+const SITE_DEFAULTS_SRI = 'sha384-BZja4Fkbh9nbKYZO0Ww/qXQdc0DIVKlWMiGYV50YAn6sIn51yhLFTV3KlK8y867e';
 
 const SITE = 'https://lucxifvr-dev.github.io';
 const SITE_ALIASES = [];
