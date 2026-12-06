@@ -1,0 +1,10 @@
+counter-worker/.dev.vars
+counter-worker/.wrangler/
+.claude/
+node_modules/
+
+.env
+.env.*
+*.pem
+*.key
+/.wrangler/

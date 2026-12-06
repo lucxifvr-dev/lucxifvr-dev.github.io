@@ -1,0 +1,12 @@
+# Como reportar un problema de seguridad en lucxifvr-dev.github.io
+# How to report a security issue on lucxifvr-dev.github.io
+Contact: mailto:666.nwvzy@gmail.com
+Contact: https://github.com/lucxifvr-dev/lucxifvr-dev.github.io/security/advisories/new
+Expires: 2027-12-05T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://lucxifvr-dev.github.io/.well-known/security.txt
+
+# ES: Reportalo de forma privada y dame un tiempo razonable para arreglarlo antes de publicarlo.
+# ES: No hagas pruebas que tumben la web, borren datos o afecten a otras personas.
+# EN: Please report privately and allow reasonable time for a fix before disclosure.
+# EN: Do not run tests that take the site down, delete data or affect other people.

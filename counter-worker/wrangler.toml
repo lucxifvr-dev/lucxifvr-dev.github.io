@@ -1,0 +1,37 @@
+name = "lucxifvr-counter"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "COUNTER"
+id = "1a8b5b39283d472c8bf07caa030c6c6e"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = false
+
+[[ratelimits]]
+name = "API_LIMITER"
+namespace_id = "4201"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LOGIN_LIMITER"
+namespace_id = "4203"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "HIT_LIMITER"
+namespace_id = "4202"
+simple = { limit = 1, period = 60 }
+
+[vars]
+TIMEZONE = "America/Bogota"
+ALERT_MENTION_ID = "883477621411840050"
+# ADMIN_DISABLED = "1"
+# PANEL_ELSEWHERE = "1"
+
+[triggers]
+crons = ["*/15 * * * *", "0 2 * * *"]
