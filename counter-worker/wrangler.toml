@@ -27,6 +27,9 @@ name = "HIT_LIMITER"
 namespace_id = "4202"
 simple = { limit = 1, period = 60 }
 
+[ai]
+binding = "AI"
+
 [vars]
 TIMEZONE = "America/Bogota"
 ALERT_MENTION_ID = "883477621411840050"
