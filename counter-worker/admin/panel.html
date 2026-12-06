@@ -6,7 +6,7 @@
 <title>Panel · .lucxifvr_</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" type="image/png" href="__SITE__/img/favicon-64.png">
+<link rel="icon" type="image/png" href="__SITE__/img/favicon-64.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -182,7 +182,8 @@ button.pill.spin svg{transform:rotate(360deg);}
 .ring circle{fill:none;stroke-width:10;}
 .ring .t{stroke:rgba(255,255,255,.22);}
 .ring .v{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1);}
-.ring div{position:absolute;inset:0;display:grid;place-items:center;text-align:center;}
+.ring>div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;}
+.ring>div>div{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1;}
 .ring b{font:700 28px var(--display);display:block;}
 .ring span{font-size:11px;opacity:.8;}
 
@@ -372,6 +373,14 @@ footer{font-size:12px;color:var(--mute);display:flex;justify-content:space-betwe
 .set-row .t b{display:block;font-size:14px;}
 .set-row .t small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px;}
 .swatches{display:flex;gap:10px;flex-wrap:wrap;}
+.av-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-top:8px;}
+.av-pick button{position:relative;aspect-ratio:1;border-radius:50%;padding:0;border:2px solid transparent;background:var(--glass-2);cursor:pointer;overflow:hidden;color:var(--fg);font:700 11px var(--sans);transition:border-color .2s,transform .2s;}
+.av-pick button:hover{transform:scale(1.06);}
+.av-pick button.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.2);}
+.av-pick img{width:100%;height:100%;object-fit:cover;display:block;}
+.btn.danger-soft{color:var(--bad);}
+.btn.danger-soft:hover{border-color:var(--bad);}
+
 .sw{width:64px;cursor:pointer;border:0;background:none;color:var(--dim);font:600 11.5px var(--sans);display:flex;flex-direction:column;align-items:center;gap:6px;}
 .sw i{width:44px;height:44px;border-radius:14px;display:block;border:2px solid transparent;box-shadow:0 0 0 1px var(--line-2);transition:transform .2s;}
 .sw:hover i{transform:translateY(-2px);}
@@ -997,6 +1006,7 @@ input[type=range]{accent-color:var(--accent);width:100%;}
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
                     Registro <span class="r" id="secLast"></span>
                     <button class="btn sm" type="button" id="secRead" style="margin-left:10px">Marcar como leído</button>
+                    <button class="btn sm danger-soft" type="button" id="secClear" style="margin-left:6px">Borrar registro</button>
                 </div>
                 <div class="sec-alert" id="secAlert" hidden></div>
                 <div class="kpis">
@@ -1042,6 +1052,7 @@ input[type=range]{accent-color:var(--accent);width:100%;}
                     </div>
                     <span style="flex:1"></span>
                     <button class="btn sm" type="button" id="markRead">Marcar todo como leído</button>
+                    <button class="btn sm danger-soft" type="button" id="notifClear">Borrar avisos</button>
                 </div>
                 <ul class="notifs" id="notifList"><li class="empty">Cargando…</li></ul>
             </section>
@@ -1071,6 +1082,17 @@ input[type=range]{accent-color:var(--accent);width:100%;}
                         <label class="switch"><input type="checkbox" id="optAuto" checked></label></div>
                 </section>
                 <div style="display:flex;flex-direction:column;gap:14px">
+                    <section class="card" style="min-height:0" id="profCard">
+                        <div class="label">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+                            Perfil del panel
+                        </div>
+                        <div class="set-row"><div class="t"><b>Nombre</b><small>Sale en el saludo y abajo a la izquierda.</small></div></div>
+                        <input class="input" id="profName" maxlength="32" placeholder="lucxifvr">
+                        <div class="set-row" style="margin-top:12px"><div class="t"><b>Avatar</b><small>"Auto" usa el mismo que la web a cada hora.</small></div></div>
+                        <div class="av-pick" id="profAv"></div>
+                        <button class="btn primary sm" type="button" id="profSave" style="margin-top:12px">Guardar perfil</button>
+                    </section>
                     <section class="card" style="min-height:0" id="alCard">
                         <div class="label">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
@@ -1154,7 +1176,7 @@ const PDICT={
 'Uso de Cloudflare hoy':'Cloudflare usage today','Monitor externo':'External monitor',
 'El worker comprueba la web cada 15 min y te avisa por Discord. Para vigilar también el propio worker desde fuera, añade esta dirección en UptimeRobot (monitor HTTP(s), cada 5 min):':'The worker checks the site every 15 min and alerts you on Discord. To also watch the worker itself from outside, add this address to UptimeRobot (HTTP(s) monitor, every 5 min):',
 'Copiar':'Copy','Y otro monitor para':'And another monitor for','. Con la página de estado gratis de UptimeRobot tienes un "status" público.':'. With UptimeRobot\'s free status page you get a public "status" page.',
-'accesos, sesiones e intentos bloqueados':'sign-ins, sessions and blocked attempts','Registro':'Log','Marcar como leído':'Mark as read','contraseñas incorrectas (24 h)':'wrong passwords (24 h)',
+'accesos, sesiones e intentos bloqueados':'sign-ins, sessions and blocked attempts','Registro':'Log','Marcar como leído':'Mark as read','Borrar registro':'Clear log','Borrar avisos':'Clear notifications','Perfil del panel':'Panel profile','Nombre':'Name','Sale en el saludo y abajo a la izquierda.':'Shown in the greeting and bottom-left.','Avatar':'Avatar','"Auto" usa el mismo que la web a cada hora.':'"Auto" uses the same one as the site each hour.','Guardar perfil':'Save profile','contraseñas incorrectas (24 h)':'wrong passwords (24 h)',
 'IPs bloqueadas (24 h)':'blocked IPs (24 h)','ataques bloqueados (24 h)':'blocked attacks (24 h)','sesiones abiertas':'open sessions','Dispositivos con sesión abierta':'Signed-in devices','Bloqueos':'Blocks',
 'No pueden entrar al panel ni cuentan como visitas. La web la sirve GitHub, así que esa sí la siguen viendo.':'They cannot reach the panel and do not count as visits. GitHub serves the site, so they can still see it.',
 'IPs':'IPs','También con el botón "Bloquear" del registro.':'Also with the "Block" button in the log.','Bloquear IP':'Block IP','Países':'Countries','Código de 2 letras (RU, CN, US…).':'2-letter code (RU, CN, US…).',
@@ -1471,7 +1493,7 @@ function lock(msg){
 function unlock(){
     document.body.classList.remove('locked');
     if(started)return;started=true;
-    renderChecks();loadAll(true);loadEditor();loadLog();loadSecurity();
+    renderChecks();loadAll(true);loadEditor();loadLog();loadSecurity();loadProfile();
     setInterval(()=>{if(!document.hidden&&CSRF&&OPT.auto){loadAll(false);loadSecurity();}},30000);
 }
 const ICO_MAIL='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>';
@@ -1655,7 +1677,7 @@ $('lockdown').addEventListener('click',async()=>{
 
 const SEC_NAMES={login_ok:'Inicio de sesión',login_fallido:'Contraseña incorrecta',ip_bloqueada:'IP bloqueada (5 fallos)',logout:'Cerró sesión',
     logout_todas:'Cerró todas las sesiones',panel_bloqueado:'Panel bloqueado',csrf_bloqueado:'Petición falsificada bloqueada (CSRF)',origen_bloqueado:'Acceso desde otra web bloqueado',
-    bloqueo_automatico:'Panel bloqueado automáticamente',sesion_cerrada:'Sesión cerrada desde el panel',apagado_emergencia:'Apagado de emergencia (GitHub)',encendido_emergencia:'Encendido tras emergencia (GitHub)',emergencia_rechazada:'Clave de emergencia incorrecta'};
+    bloqueo_automatico:'Panel bloqueado automáticamente',sesion_cerrada:'Sesión cerrada desde el panel',apagado_emergencia:'Apagado de emergencia (GitHub)',encendido_emergencia:'Encendido tras emergencia (GitHub)',emergencia_rechazada:'Clave de emergencia incorrecta',registro_borrado:'Registro de seguridad borrado'};
 const SEC_BAD=['login_fallido','ip_bloqueada','csrf_bloqueado','origen_bloqueado','bloqueo_automatico','apagado_emergencia','emergencia_rechazada'];
 async function loadSecurity(){
     try{
@@ -1687,9 +1709,42 @@ function withDefaults(c){
     Object.keys(o.socials).forEach(k=>{o.socials[k]=Object.assign(o.socials[k],(c.socials||{})[k]||{});});
     return o;
 }
+let PROF=(()=>{try{return JSON.parse(localStorage.getItem('panel-profile')||'{}')||{};}catch(e){return {};}})();
+const avList=()=>((saved&&saved.avatars)||D.avatars||[]).filter(a=>a&&/^(b[0-7]|u[0-9a-f]{32})$/.test(String(a.id||'')));
+const avSrc=a=>{const id=String(a.id);return id[0]==='b'?SITE+'/img/avatars/av'+id[1]+'.webp':'/avatar/'+id.slice(1)+(a.anim===true?'.webp':'.jpg');};
+function avNow(){
+    const L=avList();
+    if(!L.length)return SITE+'/img/avatars/av0.webp';
+    const pick=PROF.avatar&&PROF.avatar!=='auto'&&L.find(a=>a.id===PROF.avatar);
+    if(pick)return avSrc(pick);
+    const d=new Date();
+    return avSrc(L[Math.floor((d.getHours()+d.getMinutes()/60)/(24/L.length))%L.length]);
+}
+const profName=()=>(PROF.name||'').trim()||'lucxifvr';
+function paintProfile(){
+    document.querySelectorAll('.me .who b').forEach(b=>b.textContent=PROF.name?PROF.name:'.lucxifvr_');
+    paintDate();
+    paintAvatars();
+}
+function renderProfile(){
+    if(!$('profAv'))return;
+    $('profName').value=PROF.name||'';
+    const cur=PROF.avatar||'auto';
+    $('profAv').innerHTML='<button type="button" data-av="auto" class="'+(cur==='auto'?'on':'')+'" title="Auto">Auto</button>'+
+        avList().map(a=>'<button type="button" data-av="'+esc(a.id)+'" class="'+(cur===a.id?'on':'')+'"><img src="'+esc(avSrc(a))+'" alt="" loading="lazy" draggable="false"></button>').join('');
+}
+async function loadProfile(){
+    try{const r=await api('/profile');if(r.ok){PROF=await r.json()||{};localStorage.setItem('panel-profile',JSON.stringify({name:PROF.name||'',avatar:PROF.avatar||'auto'}));}}catch(e){}
+    renderProfile();paintProfile();if(typeof buildNotifs==='function'&&SEC)buildNotifs();
+}
+function paintAvatars(){
+    const src=avNow();
+    document.querySelectorAll('img.av').forEach(img=>{if(img.getAttribute('src')===src)return;const pre=new Image();pre.onload=()=>{img.src=src;};pre.src=src;});
+}
+paintAvatars();setInterval(paintAvatars,60000);
 async function loadEditor(){
     try{const r=await api('/config');saved=withDefaults(r.ok?await r.json():{});}catch(e){saved=withDefaults({});}
-    state=clone(saved);renderEditor();
+    state=clone(saved);renderEditor();paintAvatars();renderProfile();
 }
 const get=(o,path)=>path.split('.').reduce((a,k)=>a==null?a:a[k],o);
 function set(o,path,v){const ks=path.split('.');const last=ks.pop();ks.reduce((a,k)=>a[k],o)[last]=v;}
@@ -1941,7 +1996,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===
 function paintDate(){
     const d=new Date(),h=d.getHours();
     const hi=h<6?'Buenas noches':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
-    $('greet').innerHTML=hi+', <em>lucxifvr</em>';
+    $('greet').innerHTML=hi+', <em>'+esc(profName())+'</em>';
     $('calD').textContent=String(d.getDate()).padStart(2,'0');
     const wd=d.toLocaleDateString(PL,{weekday:'long'});
     $('calW').textContent=wd[0].toUpperCase()+wd.slice(1);
@@ -1953,6 +2008,7 @@ function paintDate(){
     $('calClock').innerHTML='Son las <b>'+d.toLocaleTimeString(PL,{hour:'2-digit',minute:'2-digit'})+'</b> · el panel se actualiza solo cada 30 s';
 }
 paintDate();setInterval(paintDate,30000);
+paintProfile();
 
 const txt=id=>$(id).textContent;
 function syncHome(){
@@ -2005,6 +2061,7 @@ function buildNotifs(){
     }
     LOG.forEach(l=>list.push({k:'info',t:esc(l.action),s:'Cambio en la web',d:+new Date(l.at)}));
     list.sort((a,b)=>b.d-a.d);
+    const clr=+PROF.notifCleared||0;if(clr){for(let i=list.length-1;i>=0;i--)if(!list[i].live&&list[i].d<=clr)list.splice(i,1);}
     const last=seen();
     const liveKeys=list.filter(n=>n.live).map(n=>n.t.replace(/<[^>]*>/g,''));
     const dism=dismissed().filter(k=>liveKeys.includes(k));localStorage.setItem('panel-live-dismissed',JSON.stringify(dism));
@@ -2037,6 +2094,25 @@ function paintSecRead(){
     $('secList').querySelectorAll('li').forEach((li,i)=>{const e=SEC.events[i];if(e)li.classList.toggle('unread',SEC_BAD.includes(e.type)&&+new Date(e.at)>last);});
 }
 $('markRead').addEventListener('click',()=>{markAllRead();toast('Todo marcado como leído','ok');});
+$('notifClear').addEventListener('click',async()=>{
+    if(!confirm(PL==='en'?'Clear all notifications? Security events stay in the Security page.':'¿Borrar todos los avisos? Los eventos de seguridad siguen en la página Seguridad.'))return;
+    try{const r=await api('/profile',{method:'PUT',body:JSON.stringify({notifCleared:true})});
+        if(r.ok){PROF=await r.json();markAllRead();buildNotifs();toast(PL==='en'?'Notifications cleared':'Avisos borrados','ok');}else toast('No se pudo borrar','bad');}catch(e){}
+});
+$('secClear').addEventListener('click',async()=>{
+    if(!confirm(PL==='en'?'Delete the whole security log? This cannot be undone.':'¿Borrar todo el registro de seguridad? No se puede deshacer.'))return;
+    try{const r=await api('/security',{method:'DELETE'});
+        if(r.ok){toast(PL==='en'?'Security log cleared':'Registro de seguridad borrado','ok');loadSecurity();}else toast('No se pudo borrar','bad');}catch(e){}
+});
+$('profAv').addEventListener('click',e=>{const b=e.target.closest('button[data-av]');if(!b)return;$('profAv').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
+$('profSave').addEventListener('click',async()=>{
+    const on=$('profAv').querySelector('button.on'),body={name:$('profName').value.trim().slice(0,32),avatar:on?on.dataset.av:'auto'};
+    const btn=$('profSave');btn.disabled=true;
+    try{const r=await api('/profile',{method:'PUT',body:JSON.stringify(body)});
+        if(r.ok){PROF=await r.json();localStorage.setItem('panel-profile',JSON.stringify({name:PROF.name||'',avatar:PROF.avatar||'auto'}));paintProfile();renderProfile();loadLog();toast(PL==='en'?'Profile saved':'Perfil guardado','ok');}
+        else toast('No se pudo guardar','bad');}catch(e){}
+    btn.disabled=false;
+});
 $('secRead').addEventListener('click',()=>{markAllRead();toast('Seguridad marcada como leída','ok');});
 $('notifFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nFilter=b.dataset.f;
     $('notifFilter').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));buildNotifs();});
